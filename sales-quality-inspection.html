@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>质听 QualAI — AI 销售录音质检平台</title>
+  <style>
+    :root {
+      --blue:    #4F6EF7;
+      --violet:  #9B5FF5;
+      --pink:    #FF4E8A;
+      --cyan:    #00C9B1;
+      --amber:   #FFB020;
+      --green:   #12B886;
+
+      --g-main:  linear-gradient(135deg, #4F6EF7 0%, #9B5FF5 100%);
+      --g-warm:  linear-gradient(135deg, #FF4E8A 0%, #FF9A5C 100%);
+      --g-cool:  linear-gradient(135deg, #00C9B1 0%, #4F6EF7 100%);
+      --g-tri:   linear-gradient(135deg, #4F6EF7 0%, #9B5FF5 50%, #FF4E8A 100%);
+
+      --bg:      #F6F8FF;
+      --white:   #FFFFFF;
+      --dark:    #080C22;
+      --dark2:   #0D1235;
+      --text:    #0D1035;
+      --muted:   #6B728E;
+      --border:  rgba(79,110,247,0.12);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ─── NAVBAR ─── */
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:100;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 5%; height:66px;
+      background: rgba(246,248,255,0.88);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      transition: box-shadow .3s;
+    }
+    .logo { display:flex; align-items:center; gap:10px; font-size:1.3rem; font-weight:800; text-decoration:none; }
+    .logo-icon {
+      width:36px; height:36px; border-radius:10px;
+      background: var(--g-main);
+      display:flex; align-items:center; justify-content:center; font-size:1rem;
+    }
+    .logo-text { background:var(--g-main); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    nav ul { list-style:none; display:flex; gap:36px; }
+    nav ul a { color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:500; transition:color .2s; }
+    nav ul a:hover { color:var(--text); }
+    .nav-cta {
+      background:var(--g-main); color:#fff; border:none; cursor:pointer;
+      padding:9px 22px; border-radius:9px; font-size:.88rem; font-weight:600;
+      transition:all .2s;
+    }
+    .nav-cta:hover { transform:translateY(-1px); box-shadow:0 6px 24px rgba(79,110,247,.4); }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height:100vh;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      text-align:center; padding:130px 5% 90px;
+      position:relative; overflow:hidden;
+    }
+    .blob {
+      position:absolute; border-radius:50%; filter:blur(90px); z-index:0; pointer-events:none;
+    }
+    .blob-1 { width:700px; height:700px; top:-200px; left:-150px; background:radial-gradient(circle, rgba(79,110,247,.22) 0%, transparent 70%); }
+    .blob-2 { width:500px; height:500px; top:100px; right:-120px; background:radial-gradient(circle, rgba(255,78,138,.18) 0%, transparent 70%); }
+    .blob-3 { width:400px; height:400px; bottom:20px; left:30%; background:radial-gradient(circle, rgba(0,201,177,.16) 0%, transparent 70%); }
+    .blob-4 { width:300px; height:300px; top:40%; left:10%; background:radial-gradient(circle, rgba(155,95,245,.12) 0%, transparent 70%); }
+
+    /* floating deco dots */
+    .deco-dot {
+      position:absolute; border-radius:50%; z-index:0; pointer-events:none; opacity:.45;
+    }
+    .dd1 { width:12px; height:12px; top:22%; left:12%; background:var(--blue); animation:float1 5s ease-in-out infinite; }
+    .dd2 { width:8px;  height:8px;  top:60%; left:8%;  background:var(--pink); animation:float2 6s ease-in-out infinite; }
+    .dd3 { width:10px; height:10px; top:30%; right:10%; background:var(--cyan); animation:float1 4.5s ease-in-out infinite; }
+    .dd4 { width:14px; height:14px; bottom:25%; right:14%; background:var(--violet); animation:float2 5.5s ease-in-out infinite; }
+    @keyframes float1 { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-18px)} }
+    @keyframes float2 { 0%,100%{transform:translateY(0)} 50%{transform:translateY(14px)} }
+
+    .hero-badge {
+      display:inline-flex; align-items:center; gap:8px;
+      background:rgba(79,110,247,.07); border:1px solid rgba(79,110,247,.2);
+      color:var(--blue); padding:6px 16px; border-radius:99px;
+      font-size:.82rem; font-weight:700; margin-bottom:28px;
+      position:relative; z-index:1;
+      animation:fadeUp .6s ease both;
+    }
+    .badge-dot { width:7px; height:7px; background:var(--cyan); border-radius:50%; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.5)} }
+
+    h1 {
+      font-size:clamp(2.4rem, 6vw, 4.6rem);
+      font-weight:900; line-height:1.1;
+      max-width:880px; position:relative; z-index:1;
+      animation:fadeUp .7s .1s ease both;
+      letter-spacing:-1.5px;
+    }
+    .hl-blue   { background:var(--g-main); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .hl-warm   { background:var(--g-warm); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+    .hero-sub {
+      margin-top:22px; font-size:clamp(1rem, 2vw, 1.15rem); color:var(--muted);
+      max-width:600px; line-height:1.8; position:relative; z-index:1;
+      animation:fadeUp .7s .2s ease both;
+    }
+    .hero-actions {
+      margin-top:40px; display:flex; gap:14px; flex-wrap:wrap; justify-content:center;
+      position:relative; z-index:1; animation:fadeUp .7s .3s ease both;
+    }
+    .btn-primary {
+      background:var(--g-main); color:#fff; border:none; cursor:pointer;
+      padding:15px 36px; border-radius:14px; font-size:1rem; font-weight:700;
+      transition:all .25s; box-shadow:0 6px 28px rgba(79,110,247,.35);
+      display:flex; align-items:center; gap:8px;
+    }
+    .btn-primary:hover { transform:translateY(-3px); box-shadow:0 14px 40px rgba(79,110,247,.5); }
+    .btn-secondary {
+      background:var(--white); color:var(--text); border:1.5px solid var(--border);
+      cursor:pointer; padding:15px 32px; border-radius:14px;
+      font-size:1rem; font-weight:600; transition:all .25s;
+      display:flex; align-items:center; gap:8px;
+      box-shadow:0 2px 10px rgba(0,0,0,.05);
+    }
+    .btn-secondary:hover { border-color:var(--blue); transform:translateY(-2px); box-shadow:0 8px 24px rgba(79,110,247,.14); }
+
+    /* ─── HERO DEMO ─── */
+    .hero-demo {
+      margin-top:72px; position:relative; z-index:1;
+      animation:fadeUp .8s .4s ease both;
+      width:100%; max-width:960px;
+    }
+    .demo-window {
+      background:var(--white); border:1px solid rgba(79,110,247,.1);
+      border-radius:20px; overflow:hidden;
+      box-shadow:0 32px 90px rgba(79,110,247,.12), 0 0 0 1px rgba(255,255,255,.9);
+    }
+    .demo-topbar {
+      background:#EEF1FF; padding:14px 20px;
+      display:flex; align-items:center; gap:10px;
+      border-bottom:1px solid rgba(79,110,247,.1);
+    }
+    .dot { width:12px; height:12px; border-radius:50%; }
+    .dot.r { background:#FF5F56; } .dot.y { background:#FFBD2E; } .dot.g { background:#27C93F; }
+    .demo-title { font-size:.82rem; color:var(--muted); margin-left:8px; }
+    .demo-body { padding:28px; display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+
+    .demo-call-card {
+      background:var(--bg); border:1px solid var(--border);
+      border-radius:14px; padding:20px;
+    }
+    .demo-call-header { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+    .avatar {
+      width:42px; height:42px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1rem; font-weight:800; color:#fff;
+    }
+    .av1 { background:var(--g-main); }
+    .av2 { background:var(--g-warm); }
+    .av3 { background:var(--g-cool); }
+    .call-info { flex:1; }
+    .call-name { font-weight:700; font-size:.95rem; }
+    .call-meta { font-size:.78rem; color:var(--muted); margin-top:2px; }
+    .score-badge { padding:4px 12px; border-radius:99px; font-size:.8rem; font-weight:700; }
+    .score-high { background:rgba(18,184,134,.1); color:#12B886; border:1px solid rgba(18,184,134,.25); }
+    .score-mid  { background:rgba(255,176,32,.1);  color:#E9970D; border:1px solid rgba(255,176,32,.25); }
+    .score-low  { background:rgba(255,78,138,.1);  color:#FF4E8A; border:1px solid rgba(255,78,138,.25); }
+    .analysis-bars { display:flex; flex-direction:column; gap:10px; }
+    .bar-item { display:flex; flex-direction:column; gap:4px; }
+    .bar-label { display:flex; justify-content:space-between; font-size:.78rem; color:var(--muted); }
+    .bar-label span:last-child { color:var(--blue); font-weight:700; }
+    .bar-track { height:6px; background:rgba(79,110,247,.1); border-radius:3px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:3px; background:var(--g-main); transition:width 1.5s ease; }
+
+    .demo-right { display:flex; flex-direction:column; gap:11px; }
+    .insight-card { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    .insight-tag { display:inline-block; padding:2px 10px; border-radius:99px; font-size:.72rem; font-weight:700; margin-bottom:8px; }
+    .tag-warning { background:rgba(255,176,32,.1); color:#E9970D; }
+    .tag-success { background:rgba(18,184,134,.1); color:#12B886; }
+    .tag-info    { background:rgba(79,110,247,.1);  color:var(--blue); }
+    .insight-text { font-size:.81rem; color:var(--muted); line-height:1.6; }
+    .insight-text strong { color:var(--text); }
+
+    /* ─── TRUST BAR ─── */
+    .trust-bar {
+      background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+      padding:20px 5%;
+      display:flex; align-items:center; justify-content:center; gap:40px; flex-wrap:wrap;
+    }
+    .trust-item { display:flex; align-items:center; gap:8px; font-size:.85rem; color:var(--muted); font-weight:500; }
+    .trust-icon { font-size:1.1rem; }
+
+    /* ─── STATS ─── */
+    .stats {
+      padding:80px 5%;
+      background:var(--dark);
+      position:relative; overflow:hidden;
+    }
+    .stats-glow {
+      position:absolute; inset:0;
+      background:
+        radial-gradient(ellipse 50% 80% at 20% 50%, rgba(79,110,247,.18) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 80% 50%, rgba(155,95,245,.14) 0%, transparent 60%);
+    }
+    .stats-grid {
+      max-width:1100px; margin:0 auto;
+      display:grid; grid-template-columns:repeat(4,1fr);
+      position:relative; z-index:1;
+    }
+    .stat-item {
+      text-align:center; padding:36px 20px;
+      border-right:1px solid rgba(255,255,255,.07);
+    }
+    .stat-item:last-child { border-right:none; }
+    .stat-num {
+      font-size:3.2rem; font-weight:900; line-height:1;
+      background:var(--g-main); -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .stat-unit { font-size:1.4rem; }
+    .stat-label { font-size:.88rem; color:rgba(255,255,255,.4); margin-top:10px; line-height:1.55; }
+
+    /* ─── SECTION COMMON ─── */
+    section { padding:96px 5%; }
+    .section-tag {
+      display:inline-flex; align-items:center; gap:6px;
+      padding:5px 14px; border-radius:99px;
+      background:rgba(79,110,247,.07); border:1px solid rgba(79,110,247,.18);
+      color:var(--blue); font-size:.78rem; font-weight:700;
+      letter-spacing:.5px; text-transform:uppercase; margin-bottom:16px;
+    }
+    .section-title {
+      font-size:clamp(1.8rem, 4vw, 2.8rem); font-weight:900;
+      line-height:1.2; letter-spacing:-.8px;
+    }
+    .section-sub {
+      color:var(--muted); font-size:1.05rem; line-height:1.8;
+      margin-top:14px; max-width:560px;
+    }
+    .section-head { margin-bottom:56px; }
+    .center { text-align:center; }
+    .center .section-sub { margin:14px auto 0; }
+
+    /* ─── FEATURES ─── */
+    .features { background:var(--bg); }
+    .features-grid {
+      max-width:1200px; margin:0 auto;
+      display:grid; grid-template-columns:repeat(3,1fr); gap:20px;
+    }
+    .feature-card {
+      background:var(--white); border:1px solid var(--border);
+      border-radius:20px; padding:32px; transition:all .3s;
+      position:relative; overflow:hidden;
+    }
+    .feature-card::after {
+      content:''; position:absolute; inset:0; border-radius:20px;
+      background:var(--g-main); opacity:0; transition:opacity .3s; pointer-events:none;
+    }
+    .feature-card:hover { transform:translateY(-6px); box-shadow:0 20px 50px rgba(79,110,247,.12); border-color:rgba(79,110,247,.3); }
+    .feature-icon {
+      width:52px; height:52px; border-radius:14px; margin-bottom:20px;
+      display:flex; align-items:center; justify-content:center; font-size:1.4rem;
+    }
+    .fi-1 { background:linear-gradient(135deg,rgba(79,110,247,.15),rgba(155,95,245,.1)); }
+    .fi-2 { background:linear-gradient(135deg,rgba(0,201,177,.15),rgba(79,110,247,.1)); }
+    .fi-3 { background:linear-gradient(135deg,rgba(18,184,134,.15),rgba(0,201,177,.1)); }
+    .fi-4 { background:linear-gradient(135deg,rgba(255,78,138,.12),rgba(255,154,92,.1)); }
+    .fi-5 { background:linear-gradient(135deg,rgba(255,176,32,.15),rgba(255,78,138,.1)); }
+    .fi-6 { background:linear-gradient(135deg,rgba(155,95,245,.15),rgba(79,110,247,.1)); }
+    .feature-title { font-size:1.05rem; font-weight:800; margin-bottom:10px; }
+    .feature-desc { font-size:.88rem; color:var(--muted); line-height:1.8; }
+    .feature-tags { margin-top:18px; display:flex; flex-wrap:wrap; gap:6px; }
+    .ftag {
+      padding:3px 10px; border-radius:6px;
+      background:rgba(79,110,247,.07); border:1px solid rgba(79,110,247,.15);
+      color:var(--blue); font-size:.73rem; font-weight:600;
+    }
+
+    /* ─── BENTO HIGHLIGHT ─── */
+    .bento-row {
+      max-width:1200px; margin:0 auto 20px;
+      display:grid; grid-template-columns:2fr 1fr; gap:20px;
+    }
+    .bento-card {
+      border-radius:20px; padding:36px; position:relative; overflow:hidden;
+      display:flex; flex-direction:column; gap:14px;
+    }
+    .bento-card.gradient-blue {
+      background:var(--g-main); color:#fff;
+      box-shadow:0 16px 50px rgba(79,110,247,.3);
+    }
+    .bento-card.gradient-warm {
+      background:var(--g-warm); color:#fff;
+      box-shadow:0 16px 50px rgba(255,78,138,.3);
+    }
+    .bento-card-label { font-size:.78rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; opacity:.75; }
+    .bento-card-num { font-size:3.5rem; font-weight:900; line-height:1; }
+    .bento-card-desc { font-size:.92rem; opacity:.85; line-height:1.6; }
+    .bento-deco { position:absolute; right:-30px; bottom:-30px; font-size:7rem; opacity:.12; }
+
+    /* ─── HOW IT WORKS ─── */
+    .how { background:var(--white); }
+    .how-inner { max-width:1100px; margin:0 auto; }
+    .steps {
+      display:grid; grid-template-columns:repeat(4,1fr);
+      gap:0; position:relative;
+    }
+    .steps::before {
+      content:''; position:absolute;
+      top:35px; left:10%; right:10%; height:2px;
+      background:linear-gradient(90deg, var(--blue), var(--violet), var(--pink));
+      z-index:0;
+    }
+    .step { text-align:center; padding:0 20px; position:relative; z-index:1; }
+    .step-num {
+      width:70px; height:70px; border-radius:50%; margin:0 auto 24px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.5rem; font-weight:900; color:#fff;
+      background:var(--g-main); box-shadow:0 8px 24px rgba(79,110,247,.3);
+      border:4px solid var(--white);
+    }
+    .step-title { font-size:1rem; font-weight:800; margin-bottom:10px; }
+    .step-desc { font-size:.85rem; color:var(--muted); line-height:1.65; }
+
+    /* ─── USE CASES ─── */
+    .usecases { background:var(--bg); }
+    .cases-grid {
+      max-width:1100px; margin:0 auto;
+      display:grid; grid-template-columns:repeat(3,1fr); gap:24px;
+    }
+    .case-card {
+      border-radius:20px; padding:36px 30px;
+      background:var(--white); border:1px solid var(--border);
+      transition:all .3s; position:relative; overflow:hidden;
+    }
+    .case-stripe {
+      position:absolute; top:0; left:0; right:0; height:4px;
+    }
+    .cs-1 { background:var(--g-warm); }
+    .cs-2 { background:var(--g-main); }
+    .cs-3 { background:var(--g-cool); }
+    .case-card:hover { transform:translateY(-6px); box-shadow:0 20px 50px rgba(0,0,0,.08); }
+    .case-icon { font-size:2.4rem; margin-bottom:18px; }
+    .case-industry { font-size:.72rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; }
+    .ci-1 { color:var(--pink); } .ci-2 { color:var(--blue); } .ci-3 { color:var(--cyan); }
+    .case-title { font-size:1.1rem; font-weight:800; margin-bottom:12px; }
+    .case-desc { font-size:.88rem; color:var(--muted); line-height:1.75; }
+    .case-results { margin-top:20px; display:flex; flex-direction:column; gap:8px; }
+    .result-item { display:flex; align-items:center; gap:10px; font-size:.84rem; }
+    .result-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .rd-1 { background:var(--pink); }
+    .rd-2 { background:var(--blue); }
+    .rd-3 { background:var(--cyan); }
+
+    /* ─── TESTIMONIALS ─── */
+    .testimonials { background:var(--white); }
+    .testimonials-grid {
+      max-width:1100px; margin:0 auto;
+      display:grid; grid-template-columns:repeat(3,1fr); gap:24px;
+    }
+    .testi-card {
+      background:var(--bg); border:1px solid var(--border);
+      border-radius:20px; padding:32px; transition:all .3s;
+    }
+    .testi-card:hover { border-color:rgba(79,110,247,.3); transform:translateY(-4px); box-shadow:0 16px 40px rgba(79,110,247,.1); }
+    .stars { color:#FFB020; font-size:1rem; margin-bottom:16px; letter-spacing:2px; }
+    .testi-text { font-size:.92rem; color:var(--muted); line-height:1.8; }
+    .testi-author { margin-top:22px; display:flex; align-items:center; gap:12px; }
+    .testi-avatar {
+      width:44px; height:44px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1rem; font-weight:800; color:#fff;
+    }
+    .ta1 { background:var(--g-main); }
+    .ta2 { background:var(--g-warm); }
+    .ta3 { background:var(--g-cool); }
+    .testi-name { font-weight:700; font-size:.9rem; }
+    .testi-role { font-size:.78rem; color:var(--muted); margin-top:2px; }
+
+    /* ─── PRICING ─── */
+    .pricing { background:var(--bg); }
+    .pricing-grid {
+      max-width:1000px; margin:0 auto;
+      display:grid; grid-template-columns:repeat(3,1fr); gap:24px;
+      align-items:start;
+    }
+    .price-card {
+      background:var(--white); border:1.5px solid var(--border);
+      border-radius:24px; padding:36px; position:relative;
+      transition:all .3s;
+    }
+    .price-card:hover { transform:translateY(-5px); box-shadow:0 16px 40px rgba(79,110,247,.1); }
+    .price-card.featured {
+      background:linear-gradient(145deg, #0E1540 0%, #0A1230 100%);
+      border-color:transparent;
+      box-shadow:0 24px 70px rgba(79,110,247,.35);
+      transform:translateY(-12px);
+    }
+    .price-card.featured:hover { transform:translateY(-17px); }
+    .price-card.featured .plan-name,
+    .price-card.featured .plan-unit,
+    .price-card.featured .plan-desc,
+    .price-card.featured .plan-features li { color:rgba(255,255,255,.55); }
+    .price-card.featured .plan-price { color:#fff; }
+    .price-card.featured .plan-desc { border-bottom-color:rgba(255,255,255,.08); }
+    .price-card.featured .check { color:var(--cyan); }
+    .popular-badge {
+      position:absolute; top:-14px; left:50%; transform:translateX(-50%);
+      background:var(--g-warm); color:#fff;
+      padding:5px 18px; border-radius:99px; font-size:.78rem; font-weight:700;
+      white-space:nowrap;
+    }
+    .plan-name { font-size:.8rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:8px; }
+    .plan-price { font-size:2.8rem; font-weight:900; line-height:1; margin-bottom:4px; }
+    .price-card.featured .plan-price { background:var(--g-main); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .plan-unit { font-size:.85rem; color:var(--muted); margin-bottom:24px; }
+    .plan-desc { font-size:.88rem; color:var(--muted); line-height:1.6; margin-bottom:24px; padding-bottom:24px; border-bottom:1px solid var(--border); }
+    .plan-features { list-style:none; display:flex; flex-direction:column; gap:12px; margin-bottom:28px; }
+    .plan-features li { display:flex; align-items:flex-start; gap:10px; font-size:.88rem; }
+    .check { color:var(--green); font-size:.9rem; flex-shrink:0; margin-top:1px; }
+    .plan-btn {
+      width:100%; padding:14px; border-radius:12px; border:none; cursor:pointer;
+      font-size:.95rem; font-weight:700; transition:all .25s;
+    }
+    .plan-btn-outline {
+      background:transparent; border:1.5px solid var(--border); color:var(--text);
+    }
+    .plan-btn-outline:hover { border-color:var(--blue); color:var(--blue); }
+    .plan-btn-filled {
+      background:var(--g-main); color:#fff;
+      box-shadow:0 6px 20px rgba(79,110,247,.4);
+    }
+    .plan-btn-filled:hover { transform:translateY(-2px); box-shadow:0 10px 30px rgba(79,110,247,.6); }
+
+    /* ─── CTA ─── */
+    .cta-section {
+      padding:100px 5%; background:var(--dark);
+      text-align:center; position:relative; overflow:hidden;
+    }
+    .cta-glow {
+      position:absolute; inset:0;
+      background:
+        radial-gradient(ellipse 55% 70% at 30% 50%, rgba(79,110,247,.2) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 60% at 75% 50%, rgba(155,95,245,.15) 0%, transparent 60%),
+        radial-gradient(ellipse 30% 40% at 60% 80%, rgba(255,78,138,.12) 0%, transparent 55%);
+    }
+    .cta-section h2 {
+      font-size:clamp(1.8rem, 4vw, 3.2rem); font-weight:900;
+      position:relative; z-index:1; max-width:720px; margin:0 auto; color:#fff;
+      letter-spacing:-1px;
+    }
+    .cta-section p {
+      color:rgba(255,255,255,.45); font-size:1.05rem;
+      margin:18px auto 0; max-width:500px;
+      position:relative; z-index:1;
+    }
+    .cta-actions {
+      margin-top:40px; display:flex; gap:16px;
+      justify-content:center; flex-wrap:wrap;
+      position:relative; z-index:1;
+    }
+    .cta-note {
+      margin-top:18px; font-size:.82rem; color:rgba(255,255,255,.3);
+      position:relative; z-index:1;
+    }
+    .btn-white {
+      background:#fff; color:var(--dark); border:none; cursor:pointer;
+      padding:15px 36px; border-radius:14px; font-size:1rem; font-weight:700;
+      transition:all .25s; box-shadow:0 6px 28px rgba(0,0,0,.25);
+      display:flex; align-items:center; gap:8px;
+    }
+    .btn-white:hover { transform:translateY(-3px); box-shadow:0 14px 40px rgba(0,0,0,.35); }
+    .btn-outline-white {
+      background:transparent; color:#fff; border:1.5px solid rgba(255,255,255,.25);
+      cursor:pointer; padding:15px 32px; border-radius:14px;
+      font-size:1rem; font-weight:600; transition:all .25s;
+      display:flex; align-items:center; gap:8px;
+    }
+    .btn-outline-white:hover { border-color:rgba(255,255,255,.7); transform:translateY(-2px); }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background:var(--dark); border-top:1px solid rgba(255,255,255,.06);
+      padding:60px 5% 40px;
+    }
+    .footer-inner { max-width:1200px; margin:0 auto; }
+    .footer-top {
+      display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:40px;
+      padding-bottom:40px; border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .footer-brand p { color:rgba(255,255,255,.38); font-size:.88rem; line-height:1.7; margin-top:14px; max-width:280px; }
+    .footer-logo-text { background:var(--g-main); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .footer-col h4 { font-size:.9rem; font-weight:700; margin-bottom:16px; color:rgba(255,255,255,.75); }
+    .footer-col ul { list-style:none; display:flex; flex-direction:column; gap:10px; }
+    .footer-col ul a { color:rgba(255,255,255,.38); text-decoration:none; font-size:.86rem; transition:color .2s; }
+    .footer-col ul a:hover { color:rgba(255,255,255,.8); }
+    .footer-bottom {
+      display:flex; justify-content:space-between; align-items:center;
+      padding-top:28px; flex-wrap:wrap; gap:12px;
+    }
+    .footer-bottom p { font-size:.82rem; color:rgba(255,255,255,.28); }
+    .footer-tags { display:flex; gap:12px; }
+    .footer-tag {
+      padding:4px 12px; border-radius:6px;
+      background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);
+      color:rgba(255,255,255,.32); font-size:.75rem;
+    }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(24px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .reveal { opacity:0; transform:translateY(30px); transition:opacity .7s ease, transform .7s ease; }
+    .reveal.visible { opacity:1; transform:translateY(0); }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width:900px) {
+      .features-grid, .cases-grid, .testimonials-grid { grid-template-columns:1fr 1fr; }
+      .stats-grid { grid-template-columns:repeat(2,1fr); }
+      .stat-item:nth-child(2) { border-right:none; }
+      .stat-item:nth-child(3) { border-top:1px solid rgba(255,255,255,.07); }
+      .steps { grid-template-columns:1fr 1fr; }
+      .steps::before { display:none; }
+      .pricing-grid { grid-template-columns:1fr; max-width:420px; }
+      .price-card.featured { transform:none; }
+      .footer-top { grid-template-columns:1fr 1fr; }
+      nav ul { display:none; }
+      .demo-body { grid-template-columns:1fr; }
+      .bento-row { grid-template-columns:1fr; }
+    }
+    @media (max-width:600px) {
+      .features-grid, .cases-grid, .testimonials-grid { grid-template-columns:1fr; }
+      .stats-grid { grid-template-columns:1fr 1fr; }
+      h1 { letter-spacing:-.5px; }
+      .trust-bar { gap:20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#" class="logo">
+    <div class="logo-icon">🎙️</div>
+    <span class="logo-text">质听 QualAI</span>
+  </a>
+  <ul>
+    <li><a href="#features">功能特性</a></li>
+    <li><a href="#how">工作原理</a></li>
+    <li><a href="#usecases">应用场景</a></li>
+    <li><a href="#pricing">定价方案</a></li>
+  </ul>
+  <button class="nav-cta" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">免费试用 →</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="blob blob-4"></div>
+  <div class="deco-dot dd1"></div>
+  <div class="deco-dot dd2"></div>
+  <div class="deco-dot dd3"></div>
+  <div class="deco-dot dd4"></div>
+
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    ✨ 基于大模型 · 全量质检 · 实时反馈
+  </div>
+
+  <h1>让每一通销售电话<br/>都成为<span class="hl-blue">可量化的资产</span></h1>
+
+  <p class="hero-sub">
+    质听 QualAI 用 AI 对 100% 的销售录音进行智能质检，自动评分、识别风险话术、挖掘成交规律，帮你把优秀销售员的经验复制给整个团队。
+  </p>
+
+  <div class="hero-actions">
+    <button class="btn-primary" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">
+      🚀 免费开始使用
+    </button>
+    <button class="btn-secondary" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">
+      ▶ 观看演示视频
+    </button>
+  </div>
+
+  <div class="hero-demo">
+    <div class="demo-window">
+      <div class="demo-topbar">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <span class="demo-title">质听 QualAI — 通话质检分析中心</span>
+      </div>
+      <div class="demo-body">
+        <div>
+          <div class="demo-call-card" style="margin-bottom:14px">
+            <div class="demo-call-header">
+              <div class="avatar av1">张</div>
+              <div class="call-info">
+                <div class="call-name">张明远 · 销售顾问</div>
+                <div class="call-meta">今日 · 14:32 · 通话时长 18分42秒</div>
+              </div>
+              <div class="score-badge score-high">92分</div>
+            </div>
+            <div class="analysis-bars">
+              <div class="bar-item">
+                <div class="bar-label"><span>话术规范度</span><span>96%</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:96%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-label"><span>客户情绪把握</span><span>88%</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:88%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-label"><span>需求挖掘完整度</span><span>91%</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:91%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-label"><span>促单技巧</span><span>85%</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:85%"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="demo-call-card" style="opacity:.72">
+            <div class="demo-call-header">
+              <div class="avatar av2">李</div>
+              <div class="call-info">
+                <div class="call-name">李晓华 · 销售顾问</div>
+                <div class="call-meta">今日 · 13:15 · 通话时长 9分18秒</div>
+              </div>
+              <div class="score-badge score-mid">67分</div>
+            </div>
+            <div class="analysis-bars">
+              <div class="bar-item">
+                <div class="bar-label"><span>话术规范度</span><span>72%</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:72%;background:linear-gradient(90deg,#FFB020,#FF9A5C)"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-label"><span>客户情绪把握</span><span>58%</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:58%;background:linear-gradient(90deg,#FF4E8A,#FF6B6B)"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="demo-right">
+          <div class="insight-card">
+            <span class="insight-tag tag-warning">⚠ 风险话术</span>
+            <p class="insight-text">检测到第 <strong>08:24</strong>「绝对不会亏」属于<strong>违规承诺话术</strong>，已触发合规预警，建议立即辅导。</p>
+          </div>
+          <div class="insight-card">
+            <span class="insight-tag tag-success">✅ 成交规律</span>
+            <p class="insight-text">张明远在第 <strong>12:10</strong> 使用「社会认同+限时」组合技，客户随即表达购买意愿。已标记为<strong>最佳话术模板</strong>。</p>
+          </div>
+          <div class="insight-card">
+            <span class="insight-tag tag-info">🤖 AI 教练建议</span>
+            <p class="insight-text">李晓华本周<strong>异议处理得分持续偏低</strong>，系统已自动生成个人专属训练计划，包含 5 个针对性练习场景。</p>
+          </div>
+          <div class="insight-card" style="background:linear-gradient(135deg,rgba(79,110,247,.08),rgba(155,95,245,.06));border-color:rgba(79,110,247,.2)">
+            <span class="insight-tag tag-info">📊 今日质检摘要</span>
+            <p class="insight-text">今日已质检 <strong>247 通</strong>通话 · 发现 <strong>12 项</strong>合规风险 · 挖掘 <strong>38 个</strong>成交话术片段</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST BAR -->
+<div class="trust-bar">
+  <div class="trust-item"><span class="trust-icon">🏢</span> 500+ 企业客户</div>
+  <div class="trust-item"><span class="trust-icon">🔒</span> ISO 27001 认证</div>
+  <div class="trust-item"><span class="trust-icon">⚡</span> 3分钟极速出报告</div>
+  <div class="trust-item"><span class="trust-icon">🇨🇳</span> 国内合规部署</div>
+  <div class="trust-item"><span class="trust-icon">🎯</span> 95%+ 识别准确率</div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stats-glow"></div>
+  <div class="stats-grid">
+    <div class="stat-item reveal">
+      <div class="stat-num">100<span class="stat-unit">%</span></div>
+      <div class="stat-label">全量通话覆盖<br/>无需人工抽样</div>
+    </div>
+    <div class="stat-item reveal">
+      <div class="stat-num">95<span class="stat-unit">%+</span></div>
+      <div class="stat-label">转写识别准确率<br/>行业领先水平</div>
+    </div>
+    <div class="stat-item reveal">
+      <div class="stat-num">3<span class="stat-unit">分钟</span></div>
+      <div class="stat-label">单通录音完整分析<br/>极速出报告</div>
+    </div>
+    <div class="stat-item reveal">
+      <div class="stat-num">40<span class="stat-unit">%↑</span></div>
+      <div class="stat-label">平均成单率提升<br/>基于真实客户数据</div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="section-head center">
+      <div class="section-tag">⚡ 核心功能</div>
+      <h2 class="section-title">从录音到洞察，<br/>一站式 AI 质检引擎</h2>
+      <p class="section-sub">覆盖销售全流程质检需求，让管理者实时掌握团队每一通通话的质量状况。</p>
+    </div>
+
+    <!-- Bento highlight row -->
+    <div class="bento-row reveal">
+      <div class="bento-card gradient-blue">
+        <div class="bento-card-label">今日实时质检</div>
+        <div class="bento-card-num">247</div>
+        <div class="bento-card-desc">通录音已完成 AI 智能分析，发现 12 项合规风险，自动推送给对应销售主管，响应时间 &lt; 5 分钟。</div>
+        <div class="bento-deco">🎙️</div>
+      </div>
+      <div class="bento-card gradient-warm">
+        <div class="bento-card-label">成单率提升</div>
+        <div class="bento-card-num">+40%</div>
+        <div class="bento-card-desc">基于 500+ 真实客户数据，AI 话术优化带来实质业绩增长。</div>
+        <div class="bento-deco">🚀</div>
+      </div>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-1">🎯</div>
+        <div class="feature-title">智能话术检测</div>
+        <div class="feature-desc">基于大模型语义理解，精准识别违规承诺、诱导性表述、不实宣传等 100+ 类合规风险点，自动触发预警通知。</div>
+        <div class="feature-tags">
+          <span class="ftag">违规承诺检测</span>
+          <span class="ftag">合规预警</span>
+          <span class="ftag">实时推送</span>
+        </div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-2">😊</div>
+        <div class="feature-title">客户情绪分析</div>
+        <div class="feature-desc">实时追踪客户情绪变化曲线，识别犹豫、抗拒、兴趣、满意等多维情绪，帮助销售精准把握跟进节奏。</div>
+        <div class="feature-tags">
+          <span class="ftag">情绪曲线</span>
+          <span class="ftag">意向预测</span>
+          <span class="ftag">跟进建议</span>
+        </div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-3">📈</div>
+        <div class="feature-title">自动评分与排名</div>
+        <div class="feature-desc">基于自定义评分维度对每通通话进行客观打分，生成销售员排行榜与趋势对比，让绩效评估更加公正透明。</div>
+        <div class="feature-tags">
+          <span class="ftag">自定义评分项</span>
+          <span class="ftag">排行榜</span>
+          <span class="ftag">趋势分析</span>
+        </div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-4">🎓</div>
+        <div class="feature-title">AI 销售教练</div>
+        <div class="feature-desc">自动挖掘高转化率话术片段，构建企业专属话术库。根据每位销售员的短板，生成个性化培训计划和练习场景。</div>
+        <div class="feature-tags">
+          <span class="ftag">话术库</span>
+          <span class="ftag">个性化训练</span>
+          <span class="ftag">最佳实践</span>
+        </div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-5">📋</div>
+        <div class="feature-title">流程合规检查</div>
+        <div class="feature-desc">检验销售流程完整性：开场白、需求挖掘、产品介绍、异议处理、促单收尾等关键节点是否按标准执行。</div>
+        <div class="feature-tags">
+          <span class="ftag">流程节点检测</span>
+          <span class="ftag">标准话术模板</span>
+          <span class="ftag">漏洞提示</span>
+        </div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-6">📊</div>
+        <div class="feature-title">数据看板与洞察</div>
+        <div class="feature-desc">多维度可视化报表，从个人到团队、从日报到月报，深度分析质检数据背后的规律，驱动管理决策。</div>
+        <div class="feature-tags">
+          <span class="ftag">可视化看板</span>
+          <span class="ftag">自动报告</span>
+          <span class="ftag">导出分享</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how" id="how">
+  <div class="how-inner">
+    <div class="section-head center">
+      <div class="section-tag">🔄 工作原理</div>
+      <h2 class="section-title">4 步完成完整质检闭环</h2>
+      <p class="section-sub">从录音上传到行动落地，质听 QualAI 让整个质检流程自动化、标准化。</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">1</div>
+        <div class="step-title">录音接入</div>
+        <div class="step-desc">支持 API 对接、批量上传、CRM 系统直连，自动同步历史与实时录音，无需改变现有工作流。</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">2</div>
+        <div class="step-title">AI 深度分析</div>
+        <div class="step-desc">大模型进行语音转写、说话人分离、语义理解，识别情绪、话术、流程合规等多个维度。</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">3</div>
+        <div class="step-title">智能评分报告</div>
+        <div class="step-desc">3 分钟内生成详细质检报告，标注问题时间点、给出改进建议，一键推送给销售员和主管。</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">4</div>
+        <div class="step-title">持续学习优化</div>
+        <div class="step-desc">质检规则随业务自定义迭代，AI 模型持续学习企业专属话术，质检准确率越用越高。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section class="usecases" id="usecases">
+  <div style="max-width:1100px;margin:0 auto">
+    <div class="section-head center">
+      <div class="section-tag">🏢 应用场景</div>
+      <h2 class="section-title">覆盖各行业销售团队核心需求</h2>
+      <p class="section-sub">无论是电销、外勤还是在线销售，质听 QualAI 都有针对性的行业解决方案。</p>
+    </div>
+    <div class="cases-grid">
+      <div class="case-card reveal">
+        <div class="case-stripe cs-1"></div>
+        <div class="case-icon">🏦</div>
+        <div class="case-industry ci-1">金融保险</div>
+        <div class="case-title">合规风控最高优先级</div>
+        <div class="case-desc">自动检测贷款利率表述、风险提示缺失、诱导性承诺等合规红线，保护企业免受监管处罚。</div>
+        <div class="case-results">
+          <div class="result-item"><div class="result-dot rd-1"></div>违规话术检出率 ↑ 92%</div>
+          <div class="result-item"><div class="result-dot rd-1"></div>合规处罚风险 ↓ 75%</div>
+        </div>
+      </div>
+      <div class="case-card reveal">
+        <div class="case-stripe cs-2"></div>
+        <div class="case-icon">🏠</div>
+        <div class="case-industry ci-2">房产教育</div>
+        <div class="case-title">高客单价精准转化</div>
+        <div class="case-desc">分析客户需求挖掘深度和异议处理效果，识别高意向客户信号，优化跟进策略，提升成单率。</div>
+        <div class="case-results">
+          <div class="result-item"><div class="result-dot rd-2"></div>带看预约率 ↑ 35%</div>
+          <div class="result-item"><div class="result-dot rd-2"></div>销售周期 ↓ 20%</div>
+        </div>
+      </div>
+      <div class="case-card reveal">
+        <div class="case-stripe cs-3"></div>
+        <div class="case-icon">☁️</div>
+        <div class="case-industry ci-3">SaaS 软件</div>
+        <div class="case-title">电销团队规模化管理</div>
+        <div class="case-desc">监控话术标准化执行情况，自动识别新人与老手的能力差距，生成靶向辅导方案加速新人上手。</div>
+        <div class="case-results">
+          <div class="result-item"><div class="result-dot rd-3"></div>新人达标周期 ↓ 40%</div>
+          <div class="result-item"><div class="result-dot rd-3"></div>管理效率 ↑ 3倍</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials" id="testimonials">
+  <div style="max-width:1100px;margin:0 auto">
+    <div class="section-head center">
+      <div class="section-tag">💬 客户评价</div>
+      <h2 class="section-title">他们已经用数据说话</h2>
+      <p class="section-sub">全国 500+ 销售团队正在使用质听 QualAI 提升业绩。</p>
+    </div>
+    <div class="testimonials-grid">
+      <div class="testi-card reveal">
+        <div class="stars">★★★★★</div>
+        <p class="testi-text">「以前质检靠人工抽查 5%，完全是走过场。现在 100% 全量质检，两周内就发现了 3 个在用违规话术的销售员，避免了一次可能的监管处罚。」</p>
+        <div class="testi-author">
+          <div class="testi-avatar ta1">王</div>
+          <div>
+            <div class="testi-name">王建国</div>
+            <div class="testi-role">某消费金融公司 · 销售总监</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card reveal">
+        <div class="stars">★★★★★</div>
+        <p class="testi-text">「最惊喜的是 AI 教练功能。系统自动从我们 TOP 销售员的录音里提炼出黄金话术，新人用这些模板后，首月成单率直接翻倍！」</p>
+        <div class="testi-author">
+          <div class="testi-avatar ta2">陈</div>
+          <div>
+            <div class="testi-name">陈雅琪</div>
+            <div class="testi-role">某在线教育公司 · 电销运营总监</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card reveal">
+        <div class="stars">★★★★★</div>
+        <p class="testi-text">「管理 200 人的电销团队，以前每天看报表都看不完。现在质听自动生成重点问题摘要，我只需要 30 分钟就能掌握全团队状态。」</p>
+        <div class="testi-author">
+          <div class="testi-avatar ta3">刘</div>
+          <div>
+            <div class="testi-name">刘志远</div>
+            <div class="testi-role">某房产中介集团 · 区域总经理</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div style="max-width:1100px;margin:0 auto">
+    <div class="section-head center">
+      <div class="section-tag">💎 定价方案</div>
+      <h2 class="section-title">按需选择，灵活扩展</h2>
+      <p class="section-sub">从小团队到大型企业，都有合适的方案。所有计划均包含 14 天免费试用。</p>
+    </div>
+    <div class="pricing-grid" style="margin:0 auto">
+      <div class="price-card reveal">
+        <div class="plan-name">入门版</div>
+        <div class="plan-price">¥ 599</div>
+        <div class="plan-unit">/ 月 · 最多 10 个坐席</div>
+        <div class="plan-desc">适合初创团队和中小型销售部门，快速落地 AI 质检。</div>
+        <ul class="plan-features">
+          <li><span class="check">✓</span>每月 500 小时录音质检</li>
+          <li><span class="check">✓</span>话术违规自动检测</li>
+          <li><span class="check">✓</span>基础评分与排行榜</li>
+          <li><span class="check">✓</span>自动质检报告</li>
+          <li><span class="check">✓</span>邮件 + 工单支持</li>
+        </ul>
+        <button class="plan-btn plan-btn-outline" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">14 天免费试用</button>
+      </div>
+      <div class="price-card featured reveal">
+        <div class="popular-badge">🔥 最受欢迎</div>
+        <div class="plan-name">专业版</div>
+        <div class="plan-price">¥ 1,999</div>
+        <div class="plan-unit">/ 月 · 最多 50 个坐席</div>
+        <div class="plan-desc">适合中型团队，覆盖全量质检与销售提升完整需求。</div>
+        <ul class="plan-features">
+          <li><span class="check">✓</span>每月 3000 小时录音质检</li>
+          <li><span class="check">✓</span>全维度智能评分系统</li>
+          <li><span class="check">✓</span>客户情绪分析</li>
+          <li><span class="check">✓</span>AI 销售教练 + 话术库</li>
+          <li><span class="check">✓</span>CRM 系统集成</li>
+          <li><span class="check">✓</span>自定义质检规则</li>
+          <li><span class="check">✓</span>专属客户成功经理</li>
+        </ul>
+        <button class="plan-btn plan-btn-filled" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">立即开始 →</button>
+      </div>
+      <div class="price-card reveal">
+        <div class="plan-name">企业版</div>
+        <div class="plan-price">定制</div>
+        <div class="plan-unit">/ 专属报价 · 坐席不限</div>
+        <div class="plan-desc">适合大型企业，提供私有化部署与深度定制开发服务。</div>
+        <ul class="plan-features">
+          <li><span class="check">✓</span>无限录音质检时长</li>
+          <li><span class="check">✓</span>私有化部署选项</li>
+          <li><span class="check">✓</span>专属大模型微调训练</li>
+          <li><span class="check">✓</span>多层级权限管理</li>
+          <li><span class="check">✓</span>API 全量开放</li>
+          <li><span class="check">✓</span>7×24 小时专属支持</li>
+        </ul>
+        <button class="plan-btn plan-btn-outline" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">联系销售顾问</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="cta">
+  <div class="cta-glow"></div>
+  <h2>准备好让销售团队<br/><span style="background:var(--g-tri);-webkit-background-clip:text;-webkit-text-fill-color:transparent">全面提速了吗？</span></h2>
+  <p>从今天起，每一通通话都会成为你的竞争优势。</p>
+  <div class="cta-actions">
+    <button class="btn-white" style="font-size:1.05rem;padding:16px 44px">
+      🎙️ 免费试用 14 天
+    </button>
+    <button class="btn-outline-white" style="font-size:1rem">
+      📞 预约一对一演示
+    </button>
+  </div>
+  <p class="cta-note">✅ 无需信用卡 &nbsp;·&nbsp; ✅ 5 分钟完成接入 &nbsp;·&nbsp; ✅ 随时取消</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo" style="font-size:1.2rem">
+          <div class="logo-icon" style="width:32px;height:32px;font-size:.9rem">🎙️</div>
+          <span class="footer-logo-text">质听 QualAI</span>
+        </div>
+        <p>AI 驱动的销售录音质检平台，让每一通通话都成为可量化的资产，帮助销售团队持续提升业绩与合规水平。</p>
+      </div>
+      <div class="footer-col">
+        <h4>产品</h4>
+        <ul>
+          <li><a href="#">功能特性</a></li>
+          <li><a href="#">定价方案</a></li>
+          <li><a href="#">API 文档</a></li>
+          <li><a href="#">更新日志</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>解决方案</h4>
+        <ul>
+          <li><a href="#">金融保险</a></li>
+          <li><a href="#">房产中介</a></li>
+          <li><a href="#">在线教育</a></li>
+          <li><a href="#">SaaS 企业</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>公司</h4>
+        <ul>
+          <li><a href="#">关于我们</a></li>
+          <li><a href="#">帮助中心</a></li>
+          <li><a href="#">隐私政策</a></li>
+          <li><a href="#">联系我们</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 质听 QualAI. All rights reserved.</p>
+      <div class="footer-tags">
+        <span class="footer-tag">🔒 数据加密</span>
+        <span class="footer-tag">🏆 ISO 27001</span>
+        <span class="footer-tag">🇨🇳 国内合规</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 80);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  window.addEventListener('scroll', () => {
+    const nav = document.getElementById('navbar');
+    nav.style.boxShadow = window.scrollY > 40 ? '0 4px 24px rgba(79,110,247,.1)' : 'none';
+  });
+
+  const barObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.querySelectorAll('.bar-fill').forEach(bar => {
+          const w = bar.style.width;
+          bar.style.width = '0';
+          setTimeout(() => bar.style.width = w, 100);
+        });
+        barObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.demo-call-card').forEach(el => barObserver.observe(el));
+
+  function animateNumber(el, target, suffix = '') {
+    let current = 0;
+    const step = target / 60;
+    const timer = setInterval(() => {
+      current += step;
+      if (current >= target) { current = target; clearInterval(timer); }
+      el.textContent = Math.floor(current) + suffix;
+    }, 20);
+  }
+  const statsObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.querySelectorAll('.stat-num').forEach(num => {
+          const text = num.textContent;
+          const match = text.match(/(\d+)/);
+          if (match) {
+            const val = parseInt(match[1]);
+            const suffix = text.replace(/\d+/, '');
+            animateNumber(num, val, suffix);
+          }
+        });
+        statsObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll('.stats-grid').forEach(el => statsObserver.observe(el));
+</script>
+</body>
+</html>
